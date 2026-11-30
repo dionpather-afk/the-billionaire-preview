@@ -112,24 +112,27 @@
 
   /* ---------- bag ---------- */
   var P = TB.products || {};
-  var bag = store.get('tb_bag', []).filter(function (l) { return P[l.id]; });
+  var K = function (l) { return l.v ? l.id + ':' + l.v : String(l.id); };   // bag key: product, or product:size
+  TB.key = K;
+  var bag = store.get('tb_bag', []).filter(function (l) { return P[K(l)]; });
   TB.bag = {
     lines: function () { return bag; },
     count: function () { return bag.reduce(function (a, l) { return a + l.qty; }, 0); },
-    subtotal: function () { return bag.reduce(function (a, l) { return a + P[l.id].price * l.qty + (l.gift ? TB.gift * l.qty : 0); }, 0); },
+    subtotal: function () { return bag.reduce(function (a, l) { return a + P[K(l)].price * l.qty + (l.gift ? TB.gift * l.qty : 0); }, 0); },
     save: function () { store.set('tb_bag', bag); renderBag(); d.dispatchEvent(new CustomEvent('tb:bag')); },
-    add: function (id, qty, gift) {
-      id = +id; var p = P[id]; if (!p) return;
-      var line = bag.filter(function (l) { return l.id === id && !!l.gift === !!gift; })[0];
-      var inBag = bag.filter(function (l) { return l.id === id; }).reduce(function (a, l) { return a + l.qty; }, 0);
+    add: function (id, qty, gift, v) {
+      id = +id; v = +v || 0; var key = v ? id + ':' + v : String(id), p = P[key]; if (!p) return;
+      gift = !!gift && !!p.giftable;
+      var line = bag.filter(function (l) { return K(l) === key && !!l.gift === gift; })[0];
+      var inBag = bag.filter(function (l) { return K(l) === key; }).reduce(function (a, l) { return a + l.qty; }, 0);
       var can = Math.max(0, p.max - inBag); qty = Math.min(qty || 1, can);
       if (qty <= 0) { TB.bag.open(p.max > 0 ? 'You have the maximum of ' + p.max + ' for this order.' : 'This item has just sold out.'); return; }
-      if (line) line.qty += qty; else bag.push({ id: id, qty: qty, gift: !!gift });
+      if (line) line.qty += qty; else bag.push(v ? { id: id, v: v, qty: qty, gift: gift } : { id: id, qty: qty, gift: gift });
       TB.bag.save(); TB.bag.open(); TB.track('add_to_cart', { currency: 'ZAR', value: p.price / 100 * qty, items: [{ item_id: String(id), item_name: p.name, quantity: qty }] });
     },
     set: function (i, qty) {
-      var l = bag[i]; if (!l) return; var p = P[l.id];
-      var others = bag.reduce(function (a, x, k) { return a + (x.id === l.id && k !== i ? x.qty : 0); }, 0);
+      var l = bag[i]; if (!l) return; var p = P[K(l)];
+      var others = bag.reduce(function (a, x, k) { return a + (K(x) === K(l) && k !== i ? x.qty : 0); }, 0);
       l.qty = Math.max(0, Math.min(qty, p.max - others));
       if (!l.qty) bag.splice(i, 1); TB.bag.save();
     },
@@ -139,7 +142,7 @@
     close: function () { var dr = $('[data-bag]'); dr.classList.remove('open'); dr.setAttribute('inert', ''); dr.setAttribute('aria-hidden', 'true'); body.style.overflow = ''; }
   };
   function lineHtml(l, i, compact) {
-    var p = P[l.id];
+    var p = P[K(l)];
     return '<div class="line-item"><img src="' + TB.esc(p.img) + '" alt=""><div><h3><a href="' + TB.esc(p.url) + '">' + TB.esc(p.name) + '</a></h3>' +
       '<div class="sub">' + TB.esc(p.descriptor) + (p.size ? ' · ' + TB.esc(p.size) : '') + (l.gift ? ' · <span class="gold">Gift box</span>' : '') + '</div>' +
       '<div><span class="qty"><button type="button" data-q="' + i + '" data-d="-1" aria-label="One less">−</button><span aria-live="polite">' + l.qty + '</span><button type="button" data-q="' + i + '" data-d="1" aria-label="One more">+</button></span>' +
@@ -158,14 +161,16 @@
   d.addEventListener('click', function (e) {
     var t = e.target.closest('[data-add],[data-open-bag],[data-close-bag],[data-q],[data-rm]'); if (!t) return;
     if (t.hasAttribute('data-add')) { e.preventDefault(); var form = t.closest('[data-product-form]');
-      TB.bag.add(t.getAttribute('data-add'), form ? +$('[name=qty]', form).value : 1, form ? $('[name=gift]', form).checked : false); }
+      var vs = form && $('[name=variant]', form);
+      if (vs && !vs.value) { var vm = $('[data-variant-msg]', form); if (vm) vm.textContent = 'Choose a size first.'; vs.focus(); return; }
+      TB.bag.add(t.getAttribute('data-add'), form ? +$('[name=qty]', form).value : 1, form && $('[name=gift]', form) ? $('[name=gift]', form).checked : false, vs ? vs.value : 0); }
     else if (t.hasAttribute('data-open-bag')) TB.bag.open();
     else if (t.hasAttribute('data-close-bag')) TB.bag.close();
     else if (t.hasAttribute('data-q')) { var i = +t.getAttribute('data-q'); TB.bag.set(i, bag[i].qty + (+t.getAttribute('data-d'))); }
     else if (t.hasAttribute('data-rm')) TB.bag.set(+t.getAttribute('data-rm'), 0);
   });
   d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('[data-bag].open')) TB.bag.close(); });
-  window.addEventListener('storage', function (e) { if (e.key === 'tb_bag') { bag = store.get('tb_bag', []).filter(function (l) { return P[l.id]; }); renderBag(); } });
+  window.addEventListener('storage', function (e) { if (e.key === 'tb_bag') { bag = store.get('tb_bag', []).filter(function (l) { return P[K(l)]; }); renderBag(); } });
 
   /* ---------- simple forms (sign-up, contact, RSVP) ---------- */
   TB.formData = function (form) {
@@ -181,12 +186,14 @@
     var done = function (r) {
       btn.disabled = false; btn.textContent = label;
       if (r.error) { msg.textContent = r.error; return; }
+      if (r.redirect) { location.href = r.redirect; return; }
       var thanks = form.getAttribute('data-thanks') || 'Thank you. You are in the circle.';
       if (r.status === 'waitlist') thanks = 'This event is full, so you are on the waiting list. We will contact you if a place opens.';
       if (r.status === 'confirmed' && ep.indexOf('rsvp') === 0) thanks = 'Your place is confirmed. We have emailed you the details.';
       form.innerHTML = '<p class="ok-msg serif-i" style="font-size:1.6rem;grid-column:1/-1">' + TB.esc(thanks) + '</p>' + (TB.static ? '<p class="fine" style="grid-column:1/-1">Preview: nothing was sent.</p>' : '');
       TB.track(ep.indexOf('rsvp') === 0 ? 'rsvp' : ep === 'contact' ? 'contact_submit' : 'sign_up');
     };
+    if (TB.static && ep === 'find-order') return setTimeout(function () { done({ error: 'Preview: Find my order works on the live site.' }); }, 400);
     if (TB.static) return setTimeout(function () { done(data.website ? {} : (ep.indexOf('rsvp') === 0 ? { status: 'confirmed' } : {})); }, 500);
     TB.api(ep, data).then(done);
   });

@@ -41,3 +41,12 @@ input.num{width:110px}
 .thumb{max-width:220px;max-height:140px;object-fit:cover;margin-bottom:6px}
 .sticky-save{position:sticky;bottom:0;background:#0f0f10;padding:12px 0;border-top:1px solid #2a2a2a}
 .danger{margin-top:20px}
+
+/* v1.1: target map, read-only role */
+.map-card{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start} @media (max-width:900px){.map-card{grid-template-columns:1fr}}
+.za-map{width:100%;height:auto;display:block} .za-map path:hover{stroke:#fff}
+.za-map text{pointer-events:none;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:6px} .za-map .code{font:600 34px sans-serif} .za-map .num{font:500 24px sans-serif}
+.big{font:500 2rem Georgia,serif;color:#e2c15a;margin:0 0 10px} .big small{font:400 .9rem sans-serif;color:#b9b3a8}
+.ro form[method=post]:not(.keep) button,.ro form[method=post]:not(.keep) [type=submit],.ro .edit-only{display:none!important}
+.ro-note{margin-top:-6px}
+.inline select{display:inline-block;width:auto;padding:6px;margin:0 6px 0 0}

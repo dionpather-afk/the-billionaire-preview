@@ -4,6 +4,8 @@
   var d = document;
   if (d.body.hasAttribute('data-autoprint')) window.print();
   var menu = d.querySelector('.menu'); if (menu && window.innerWidth >= 1000) menu.open = true;
+  // Read-only roles: show the details but lock every change form (the server refuses changes anyway)
+  if (d.body.classList.contains('ro')) Array.prototype.forEach.call(d.querySelectorAll('form[method=post]:not(.keep) input, form[method=post]:not(.keep) select, form[method=post]:not(.keep) textarea'), function (el) { el.disabled = true; });
   d.addEventListener('click', function (e) {
     var b = e.target.closest('[data-confirm]');
     if (b && !window.confirm(b.getAttribute('data-confirm'))) e.preventDefault();

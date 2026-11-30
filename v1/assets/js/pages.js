@@ -168,6 +168,7 @@
     var lines = TB.bag.lines();
     if (!lines.length) { cartEl.innerHTML = '<p class="empty">Your bag is empty.</p><p class="center"><a class="btn btn-primary" href="' + TB.urls.collection + '">Shop the collection</a></p>'; return; }
     cartEl.innerHTML = '<div class="cart-grid"><div>' + lines.map(function (l, i) {
+      if (!TB.products[TB.key(l)].giftable) return TB.lineHtml(l, i);
       return TB.lineHtml(l, i) + '<label class="check gift-toggle"><input type="checkbox" data-gift-line="' + i + '"' + (l.gift ? ' checked' : '') + '> Make it a gift (gift box' + (TB.gift ? ' + ' + TB.money(TB.gift) + ' each' : ', complimentary') + ')</label>';
     }).join('') + '</div><aside class="summary"><p class="eyebrow gold">Summary</p><div class="sum"><span>Subtotal</span><span>' + TB.money(TB.bag.subtotal()) + '</span></div>' +
       '<div class="sum muted"><span>Delivery</span><span>At checkout</span></div><a class="btn btn-primary" href="' + TB.urls.checkout + '">Secure checkout</a>' +
@@ -189,14 +190,14 @@
 
     function local() {   // instant estimate in the browser; the server re-checks everything
       var sub = 0, gift = 0, alloc = 0;
-      TB.bag.lines().forEach(function (l) { var p = TB.products[l.id]; sub += p.price * l.qty; if (l.gift) gift += TB.gift * l.qty; if (p.alloc) alloc += l.qty; });
+      TB.bag.lines().forEach(function (l) { var p = TB.products[TB.key(l)]; sub += p.price * l.qty; if (l.gift) gift += TB.gift * l.qty; if (p.alloc) alloc += l.qty; });
       var p = prov[f('province').value], del = p ? p.fee : null; if (del !== null && TB.freeOver && sub >= TB.freeOver) del = 0;
       return { subtotal: sub, gift_fee: gift, delivery: del, discount: state.quote ? state.quote.discount : 0, alloc: alloc };
     }
     function summary() {
       var q = state.quote && state.quote.fresh ? state.quote : local();
-      $('[data-co-lines]').innerHTML = TB.bag.lines().map(function (l) { var p = TB.products[l.id];
-        return '<div class="sum"><span>' + l.qty + ' × ' + TB.esc(p.name) + (l.gift ? ' <span class="gold">(gift)</span>' : '') + '</span><span>' + TB.money(p.price * l.qty) + '</span></div>'; }).join('');
+      $('[data-co-lines]').innerHTML = TB.bag.lines().map(function (l) { var p = TB.products[TB.key(l)];
+        return '<div class="sum"><span>' + l.qty + ' × ' + TB.esc(p.name) + (p.variant ? ' (' + TB.esc(p.variant) + ')' : '') + (l.gift ? ' <span class="gold">(gift)</span>' : '') + '</span><span>' + TB.money(p.price * l.qty) + '</span></div>'; }).join('');
       var total = q.subtotal + q.gift_fee + (q.delivery || 0) - (q.discount || 0);
       $('[data-co-sums]').innerHTML = (q.gift_fee ? '<div class="sum"><span>Gift boxes</span><span>' + TB.money(q.gift_fee) + '</span></div>' : '') +
         '<div class="sum"><span>Delivery</span><span>' + (q.delivery === null ? 'Choose province' : q.delivery === 0 ? 'Free' : TB.money(q.delivery)) + '</span></div>' +

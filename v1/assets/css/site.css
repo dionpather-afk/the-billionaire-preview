@@ -482,3 +482,23 @@ details a{text-decoration:underline;text-decoration-color:var(--gold-soft)}
   .filters [data-result-count]{margin-left:0;width:100%}
   .progress li{font-size:.55rem;letter-spacing:.12em}
 }
+
+/* v1.1 floating WhatsApp button: bottom right, clear of the crest (bottom centre), under the cookie banner and bag */
+.wa-float{position:fixed;z-index:65;right:calc(18px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;
+  display:grid;place-items:center;background:#25D366;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.45);transition:transform .3s var(--ease),opacity .3s}
+.wa-float svg{width:30px;height:30px}
+.wa-float:hover,.wa-float:focus-visible{transform:scale(1.07)}
+.wa-float:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media (max-width:640px){.wa-float{width:50px;height:50px;right:14px;bottom:calc(20px + env(safe-area-inset-bottom))}.wa-float svg{width:26px;height:26px}}
+.page-checkout main,.page-cart main{padding-bottom:96px}
+.size-guide{margin:6px 0 14px} .size-guide summary{cursor:pointer;color:var(--gold);font-size:.8rem;letter-spacing:.08em}
+
+/* v1.1 trust pages */
+.care-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-bottom:40px} @media (max-width:820px){.care-grid{grid-template-columns:1fr}}
+.care-card{border:1px solid var(--line);padding:28px;background:var(--off)} .care-card .h3{margin:0 0 10px}
+.steps{list-style:none;counter-reset:s;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:18px} @media (max-width:820px){.steps{grid-template-columns:1fr 1fr}} @media (max-width:520px){.steps{grid-template-columns:1fr}}
+.steps li{counter-increment:s;border-top:1px solid var(--gold-soft);padding-top:14px} .steps li::before{content:counter(s,decimal-leading-zero);display:block;color:var(--gold);font:300 2rem var(--serif)}
+.steps b{display:block;margin:4px 0 6px} .steps span{color:#bdb8ae;font-size:.92rem}
+details.faq{border-bottom:1px solid var(--line);padding:14px 0} details.faq summary{cursor:pointer;font-weight:500} details.faq p{margin:10px 0 0;color:#cfcac0}
+.footer-base .promise{color:var(--gold);font-size:.8rem;margin-bottom:6px}
+.h3{font-size:1.6rem}
