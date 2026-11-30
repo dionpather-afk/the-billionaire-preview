@@ -19,3 +19,15 @@
   list.addEventListener('drop', function (e) { e.preventDefault(); sync(); });
   list.addEventListener('change', sync);
 })();
+
+/* Allocation map: pointing at a province or a table row highlights both. */
+(function () {
+  var card = document.querySelector('.map-card'); if (!card) return;
+  var svg = card.querySelector('.za-map');
+  function set(code) {
+    svg.classList.toggle('focus', !!code);
+    card.querySelectorAll('[data-prov]').forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-prov') === code); });
+  }
+  card.addEventListener('mouseover', function (e) { var el = e.target.closest('[data-prov]'); set(el ? el.getAttribute('data-prov') : null); });
+  card.addEventListener('mouseleave', function () { set(null); });
+})();

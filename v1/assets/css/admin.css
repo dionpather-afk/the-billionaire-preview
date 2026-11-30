@@ -44,8 +44,19 @@ input.num{width:110px}
 
 /* v1.1: target map, read-only role */
 .map-card{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start} @media (max-width:900px){.map-card{grid-template-columns:1fr}}
-.za-map{width:100%;height:auto;display:block} .za-map path:hover{stroke:#fff}
-.za-map text{pointer-events:none;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:6px} .za-map .code{font:600 34px sans-serif} .za-map .num{font:500 24px sans-serif}
+.map-wrap{background:radial-gradient(ellipse at 50% 45%,#232016 0%,#171718 70%);padding:6px}
+.za-map{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.55))}
+.za-map path{stroke:#171718;stroke-width:3;stroke-linejoin:round;transition:opacity .15s,filter .15s,stroke .15s;cursor:default}
+.za-map path.soldout{stroke:#e2c15a;stroke-width:5}
+.za-map.focus path{opacity:.35} .za-map.focus path.on{opacity:1;stroke:#fff;filter:brightness(1.15)}
+.za-map text{pointer-events:none;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.85);stroke-width:7px;stroke-linejoin:round} .za-map .code{font:700 34px sans-serif;letter-spacing:.04em} .za-map .num{font:500 22px sans-serif}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:9px;vertical-align:-1px}
+.pbar{height:8px;background:#2a2a2c;border-radius:4px;overflow:hidden;min-width:80px} .pbar i{display:block;height:100%;border-radius:4px}
+.pbar.total{height:10px;margin:2px 0 8px} .pbar.total i{background:linear-gradient(90deg,#8a6d14,#e2c15a)}
+.kpi-line{margin:0 0 10px;color:#b9b3a8} .kpi-line b{color:#ece8e0}
+.lead-chip{display:inline-block;margin:0 0 12px;padding:6px 12px;border:1px solid #3a3420;background:#1d1a12;border-radius:999px;font-size:.88rem}
+table.alloc td.r,table.alloc th.r{text-align:right;font-variant-numeric:tabular-nums} table.alloc tbody tr{transition:background .15s}
+table.alloc tbody tr.on{background:#24211a} table.alloc .ok{color:#e2c15a}
 .big{font:500 2rem Georgia,serif;color:#e2c15a;margin:0 0 10px} .big small{font:400 .9rem sans-serif;color:#b9b3a8}
 .ro form[method=post]:not(.keep) button,.ro form[method=post]:not(.keep) [type=submit],.ro .edit-only{display:none!important}
 .ro-note{margin-top:-6px}
