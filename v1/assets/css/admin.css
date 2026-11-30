@@ -67,3 +67,4 @@ input.num{width:110px}
 .tr-row.ok{opacity:.8} .tr-key{font:12px monospace;color:#888;word-break:break-all;padding-top:20px}
 @media (max-width:900px){.tr-row{grid-template-columns:1fr}.tr-key{padding-top:0}}
 .tr-row textarea{min-height:54px}
+.confirm summary{cursor:pointer} .confirm ul{margin:10px 0 0;padding-left:20px} .confirm li{margin:4px 0}
