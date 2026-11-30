@@ -1,0 +1,193 @@
+/* The Billionaire — site-wide behaviour: Crest Dial menu, bag, forms, consent, motion. */
+(function () {
+  'use strict';
+  var TB = window.TB || {};
+  var d = document, body = d.body;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s, el) { return (el || d).querySelector(s); };
+  var $$ = function (s, el) { return Array.prototype.slice.call((el || d).querySelectorAll(s)); };
+  var store = {
+    get: function (k, f) { try { var v = localStorage.getItem(k); return v === null ? f : JSON.parse(v); } catch (e) { return f; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+  };
+  TB.store = store;
+  TB.money = function (c) { var r = c / 100; return 'R' + r.toLocaleString('en-ZA', { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 }).replace(/,/g, ' '); };
+  TB.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  TB.api = function (path, data, opts) {
+    opts = opts || {};
+    return fetch(TB.base + 'api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': TB.csrf }, body: JSON.stringify(data || {}), credentials: 'same-origin' })
+      .then(function (r) { return r.json().catch(function () { return { error: 'Something went wrong. Please try again.' }; }).then(function (j) { if (!r.ok && !j.error) j.error = 'Something went wrong. Please try again.'; return j; }); })
+      .catch(function () { return { error: 'No connection. Please check your internet and try again.' }; });
+  };
+
+  /* ---------- analytics (only after consent) ---------- */
+  var consent = store.get('tb_consent', null);
+  TB.track = function (name, params) {
+    if (consent !== 'yes' || !window.gtag) return;
+    try { window.gtag('event', name, params || {}); } catch (e) { /* ignore */ }
+  };
+  function loadAnalytics() {
+    if (!TB.ga || window.gtag) return;
+    var s = d.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(TB.ga); d.head.appendChild(s);
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date()); window.gtag('config', TB.ga, { anonymize_ip: true });
+  }
+  var banner = $('[data-consent]');
+  if (TB.ga && consent === null && banner) banner.hidden = false;
+  if (consent === 'yes') loadAnalytics();
+  d.addEventListener('click', function (e) {
+    if (e.target.closest('[data-consent-yes]')) { consent = 'yes'; store.set('tb_consent', 'yes'); banner.hidden = true; loadAnalytics(); }
+    if (e.target.closest('[data-consent-no]')) { consent = 'no'; store.set('tb_consent', 'no'); banner.hidden = true; }
+    if (e.target.closest('[data-cookie-settings]') && banner) banner.hidden = false;
+    var wa = e.target.closest('a[href^="https://wa.me"]'); if (wa) TB.track('whatsapp_click');
+  });
+
+  /* ---------- Crest Dial ---------- */
+  var dial = $('[data-dial]'), toggle = $('[data-dial-toggle]');
+  if (dial) {
+    if (reduce) dial.classList.add('list');
+    if (store.get('tb_dial_seen', false)) body.classList.add('dial-seen');
+    var items = $$('.dial-menu a', dial);
+    var setOpen = function (open) {
+      dial.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) { store.set('tb_dial_seen', true); setTimeout(function () { (dial.querySelector('[aria-current]') || items[0]).focus(); }, reduce ? 0 : 250); }
+    };
+    toggle.addEventListener('click', function () { setOpen(!dial.classList.contains('open')); if (!dial.classList.contains('open')) body.classList.add('dial-seen'); });
+    $$('[data-dial-close]', dial).forEach(function (el) { el.addEventListener('click', function () { setOpen(false); }); });
+    dial.addEventListener('keydown', function (e) {
+      if (!dial.classList.contains('open')) return;
+      var i = items.indexOf(d.activeElement);
+      if (e.key === 'Escape') { setOpen(false); toggle.focus(); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+      else if (e.key === 'Tab') { // keep focus inside the open menu
+        var f = [toggle].concat(items), k = f.indexOf(d.activeElement);
+        e.preventDefault(); f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      }
+    });
+  }
+
+  /* ---------- scroll state + reveal + counters ---------- */
+  var lastY = 0, idle = null;
+  var onScroll = function () {
+    var y = window.scrollY; body.classList.toggle('scrolled', y > 40);
+    // On phones the crest steps aside while scrolling down (so it never covers a button) and returns on scroll up or pause.
+    if (dial && window.innerWidth < 1024 && !dial.classList.contains('open')) {
+      body.classList.toggle('dial-away', y > lastY + 4 && y > 120);
+      if (y < lastY - 4) body.classList.remove('dial-away');
+      clearTimeout(idle); idle = setTimeout(function () { body.classList.remove('dial-away'); }, 1400);
+    }
+    lastY = y;
+  };
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  function countUp(el) {
+    var target = +el.getAttribute('data-count'); if (reduce || !target) return;
+    var t0 = null, dur = 1600;
+    var step = function (t) { t0 = t0 || t; var k = Math.min(1, (t - t0) / dur), v = Math.round(target * (1 - Math.pow(1 - k, 3)));
+      el.textContent = v.toLocaleString('en-ZA').replace(/,/g, ' '); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  TB.observe = function (root) {
+    var els = $$('.reveal:not(.in), [data-count]:not([data-counted])', root);
+    if (!('IntersectionObserver' in window) || reduce) { els.forEach(function (el) { el.classList.add('in'); }); return; }
+    var io = new IntersectionObserver(function (en) {
+      en.forEach(function (x) { if (!x.isIntersecting) return; x.target.classList.add('in');
+        if (x.target.hasAttribute('data-count')) { x.target.setAttribute('data-counted', '1'); countUp(x.target); } io.unobserve(x.target); });
+    }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+    els.forEach(function (el) { io.observe(el); });
+  };
+  TB.observe();
+
+  /* ---------- page transitions fallback (browsers without view transitions) ---------- */
+  if (!('onpagereveal' in window) && !reduce) {
+    d.addEventListener('click', function (e) {
+      var a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
+      var u = new URL(a.href, location.href);
+      if (u.origin !== location.origin || u.hash && u.pathname === location.pathname || a.hasAttribute('download')) return;
+      e.preventDefault(); body.classList.add('leaving'); setTimeout(function () { location.href = a.href; }, 300);
+    });
+    window.addEventListener('pageshow', function () { body.classList.remove('leaving'); });
+  }
+
+  /* ---------- bag ---------- */
+  var P = TB.products || {};
+  var bag = store.get('tb_bag', []).filter(function (l) { return P[l.id]; });
+  TB.bag = {
+    lines: function () { return bag; },
+    count: function () { return bag.reduce(function (a, l) { return a + l.qty; }, 0); },
+    subtotal: function () { return bag.reduce(function (a, l) { return a + P[l.id].price * l.qty + (l.gift ? TB.gift * l.qty : 0); }, 0); },
+    save: function () { store.set('tb_bag', bag); renderBag(); d.dispatchEvent(new CustomEvent('tb:bag')); },
+    add: function (id, qty, gift) {
+      id = +id; var p = P[id]; if (!p) return;
+      var line = bag.filter(function (l) { return l.id === id && !!l.gift === !!gift; })[0];
+      var inBag = bag.filter(function (l) { return l.id === id; }).reduce(function (a, l) { return a + l.qty; }, 0);
+      var can = Math.max(0, p.max - inBag); qty = Math.min(qty || 1, can);
+      if (qty <= 0) { TB.bag.open(p.max > 0 ? 'You have the maximum of ' + p.max + ' for this order.' : 'This item has just sold out.'); return; }
+      if (line) line.qty += qty; else bag.push({ id: id, qty: qty, gift: !!gift });
+      TB.bag.save(); TB.bag.open(); TB.track('add_to_cart', { currency: 'ZAR', value: p.price / 100 * qty, items: [{ item_id: String(id), item_name: p.name, quantity: qty }] });
+    },
+    set: function (i, qty) {
+      var l = bag[i]; if (!l) return; var p = P[l.id];
+      var others = bag.reduce(function (a, x, k) { return a + (x.id === l.id && k !== i ? x.qty : 0); }, 0);
+      l.qty = Math.max(0, Math.min(qty, p.max - others));
+      if (!l.qty) bag.splice(i, 1); TB.bag.save();
+    },
+    gift: function (i, on) { if (bag[i]) { bag[i].gift = !!on; TB.bag.save(); } },
+    clear: function () { bag = []; TB.bag.save(); },
+    open: function (note) { renderBag(note); var dr = $('[data-bag]'); dr.classList.add('open'); dr.removeAttribute('inert'); dr.setAttribute('aria-hidden', 'false'); body.style.overflow = 'hidden'; setTimeout(function () { $('.x', dr).focus(); }, 50); },
+    close: function () { var dr = $('[data-bag]'); dr.classList.remove('open'); dr.setAttribute('inert', ''); dr.setAttribute('aria-hidden', 'true'); body.style.overflow = ''; }
+  };
+  function lineHtml(l, i, compact) {
+    var p = P[l.id];
+    return '<div class="line-item"><img src="' + TB.esc(p.img) + '" alt=""><div><h3><a href="' + TB.esc(p.url) + '">' + TB.esc(p.name) + '</a></h3>' +
+      '<div class="sub">' + TB.esc(p.descriptor) + (p.size ? ' · ' + TB.esc(p.size) : '') + (l.gift ? ' · <span class="gold">Gift box</span>' : '') + '</div>' +
+      '<div><span class="qty"><button type="button" data-q="' + i + '" data-d="-1" aria-label="One less">−</button><span aria-live="polite">' + l.qty + '</span><button type="button" data-q="' + i + '" data-d="1" aria-label="One more">+</button></span>' +
+      '<button type="button" class="remove" data-rm="' + i + '">Remove</button></div></div><div class="price">' + TB.money(p.price * l.qty) + '</div></div>';
+  }
+  TB.lineHtml = lineHtml;
+  function renderBag(note) {
+    var n = TB.bag.count();
+    $$('[data-bag-count]').forEach(function (el) { el.textContent = n; if (n) el.removeAttribute('data-zero'); else el.setAttribute('data-zero', ''); });
+    var b = $('[data-bag-body]'), f = $('[data-bag-foot]'); if (!b) return;
+    b.innerHTML = (note ? '<p class="form-msg">' + TB.esc(note) + '</p>' : '') + (bag.length ? bag.map(function (l, i) { return lineHtml(l, i); }).join('') : '<p class="empty">Your bag is empty.<br><a class="link-btn" href="' + TB.urls.collection + '">Shop the collection</a></p>');
+    f.innerHTML = bag.length ? '<div class="sum"><span>Subtotal</span><span>' + TB.money(TB.bag.subtotal()) + '</span></div><p class="fine">Delivery is calculated at checkout.</p>' +
+      '<a class="btn btn-primary" href="' + TB.urls.checkout + '">Checkout</a><a class="btn btn-secondary" href="' + TB.urls.cart + '">View bag</a>' : '';
+  }
+  renderBag();
+  d.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-add],[data-open-bag],[data-close-bag],[data-q],[data-rm]'); if (!t) return;
+    if (t.hasAttribute('data-add')) { e.preventDefault(); var form = t.closest('[data-product-form]');
+      TB.bag.add(t.getAttribute('data-add'), form ? +$('[name=qty]', form).value : 1, form ? $('[name=gift]', form).checked : false); }
+    else if (t.hasAttribute('data-open-bag')) TB.bag.open();
+    else if (t.hasAttribute('data-close-bag')) TB.bag.close();
+    else if (t.hasAttribute('data-q')) { var i = +t.getAttribute('data-q'); TB.bag.set(i, bag[i].qty + (+t.getAttribute('data-d'))); }
+    else if (t.hasAttribute('data-rm')) TB.bag.set(+t.getAttribute('data-rm'), 0);
+  });
+  d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('[data-bag].open')) TB.bag.close(); });
+  window.addEventListener('storage', function (e) { if (e.key === 'tb_bag') { bag = store.get('tb_bag', []).filter(function (l) { return P[l.id]; }); renderBag(); } });
+
+  /* ---------- simple forms (sign-up, contact, RSVP) ---------- */
+  TB.formData = function (form) {
+    var o = {}; $$('input,select,textarea', form).forEach(function (el) { if (!el.name) return; o[el.name] = el.type === 'checkbox' ? el.checked : el.value; }); return o;
+  };
+  d.addEventListener('submit', function (e) {
+    var form = e.target.closest('.js-form'); if (!form) return;
+    e.preventDefault();
+    var msg = $('.form-msg', form), btn = $('button[type=submit]', form), data = TB.formData(form), ep = form.getAttribute('data-endpoint');
+    data.source = form.getAttribute('data-source') || '';
+    msg.className = 'form-msg'; msg.textContent = '';
+    btn.disabled = true; var label = btn.textContent; btn.textContent = 'Sending…';
+    var done = function (r) {
+      btn.disabled = false; btn.textContent = label;
+      if (r.error) { msg.textContent = r.error; return; }
+      var thanks = form.getAttribute('data-thanks') || 'Thank you. You are in the circle.';
+      if (r.status === 'waitlist') thanks = 'This event is full, so you are on the waiting list. We will contact you if a place opens.';
+      if (r.status === 'confirmed' && ep.indexOf('rsvp') === 0) thanks = 'Your place is confirmed. We have emailed you the details.';
+      form.innerHTML = '<p class="ok-msg serif-i" style="font-size:1.6rem;grid-column:1/-1">' + TB.esc(thanks) + '</p>' + (TB.static ? '<p class="fine" style="grid-column:1/-1">Preview: nothing was sent.</p>' : '');
+      TB.track(ep.indexOf('rsvp') === 0 ? 'rsvp' : ep === 'contact' ? 'contact_submit' : 'sign_up');
+    };
+    if (TB.static) return setTimeout(function () { done(data.website ? {} : (ep.indexOf('rsvp') === 0 ? { status: 'confirmed' } : {})); }, 500);
+    TB.api(ep, data).then(done);
+  });
+})();

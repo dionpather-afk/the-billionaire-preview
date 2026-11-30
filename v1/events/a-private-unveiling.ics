@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//The Billionaire//Events//EN
+BEGIN:VEVENT
+UID:event-1@dionpather-afk.github.io
+DTSTAMP:20261130T143906Z
+DTSTART:20261129T160000Z
+DTEND:20261129T200000Z
+SUMMARY:A Private Unveiling
+LOCATION:La Parada\, \, Durban
+DESCRIPTION:One evening. One first impression.
+URL:https://dionpather-afk.github.io/the-billionaire-preview/v1/events/a-private-unveiling/
+END:VEVENT
+END:VCALENDAR
