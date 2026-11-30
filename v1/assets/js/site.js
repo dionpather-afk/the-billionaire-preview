@@ -110,6 +110,32 @@
     window.addEventListener('pageshow', function () { body.classList.remove('leaving'); });
   }
 
+  /* ---------- language: English by default, isiZulu from the basket onwards (spec 4.6) ---------- */
+  TB.lang = 'en';
+  if (TB.zu) { try { TB.lang = localStorage.getItem('tb_lang') === 'zu' ? 'zu' : 'en'; } catch (e) { /* ignore */ } }
+  TB.t = function (k, v) {
+    var r = (TB.tr || {})[k] || [k, ''], s = TB.lang === 'zu' && r[1] ? r[1] : r[0];
+    if (v) Object.keys(v).forEach(function (x) { s = s.split('{' + x + '}').join(v[x]); });
+    return s;
+  };
+  function applyLang() {
+    $$('[data-zu]').forEach(function (el) {
+      if (!el.hasAttribute('data-en')) el.setAttribute('data-en', el.textContent);
+      el.textContent = TB.lang === 'zu' ? el.getAttribute('data-zu') : el.getAttribute('data-en');
+    });
+    $$('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === TB.lang ? 'true' : 'false'); });
+    $$('[data-zu-block]').forEach(function (el) { el.hidden = TB.lang !== 'zu'; });
+    $$('[data-en-block]').forEach(function (el) { el.hidden = TB.lang === 'zu' && !!el.getAttribute('data-en-block'); });
+    d.documentElement.lang = TB.lang === 'zu' ? 'zu-ZA' : 'en-ZA';
+  }
+  TB.setLang = function (l) {
+    TB.lang = l === 'zu' && TB.zu ? 'zu' : 'en';
+    try { localStorage.setItem('tb_lang', TB.lang); } catch (e) { /* ignore */ }
+    d.cookie = 'tb_lang=' + TB.lang + ';path=/;max-age=31536000;SameSite=Lax';
+    applyLang(); renderBag(); d.dispatchEvent(new CustomEvent('tb:lang'));
+  };
+  d.addEventListener('click', function (e) { var b = e.target.closest('[data-lang]'); if (b) TB.setLang(b.getAttribute('data-lang')); });
+
   /* ---------- bag ---------- */
   var P = TB.products || {};
   var K = function (l) { return l.v ? l.id + ':' + l.v : String(l.id); };   // bag key: product, or product:size
@@ -126,7 +152,7 @@
       var line = bag.filter(function (l) { return K(l) === key && !!l.gift === gift; })[0];
       var inBag = bag.filter(function (l) { return K(l) === key; }).reduce(function (a, l) { return a + l.qty; }, 0);
       var can = Math.max(0, p.max - inBag); qty = Math.min(qty || 1, can);
-      if (qty <= 0) { TB.bag.open(p.max > 0 ? 'You have the maximum of ' + p.max + ' for this order.' : 'This item has just sold out.'); return; }
+      if (qty <= 0) { TB.bag.open(p.max > 0 ? TB.t('max', { n: p.max }) : TB.t('just_sold')); return; }
       if (line) line.qty += qty; else bag.push(v ? { id: id, v: v, qty: qty, gift: gift } : { id: id, qty: qty, gift: gift });
       TB.bag.save(); TB.bag.open(); TB.track('add_to_cart', { currency: 'ZAR', value: p.price / 100 * qty, items: [{ item_id: String(id), item_name: p.name, quantity: qty }] });
     },
@@ -144,18 +170,18 @@
   function lineHtml(l, i, compact) {
     var p = P[K(l)];
     return '<div class="line-item"><img src="' + TB.esc(p.img) + '" alt=""><div><h3><a href="' + TB.esc(p.url) + '">' + TB.esc(p.name) + '</a></h3>' +
-      '<div class="sub">' + TB.esc(p.descriptor) + (p.size ? ' · ' + TB.esc(p.size) : '') + (l.gift ? ' · <span class="gold">Gift box</span>' : '') + '</div>' +
+      '<div class="sub">' + TB.esc(p.descriptor) + (p.size ? ' · ' + TB.esc(p.size) : '') + (l.gift ? ' · <span class="gold">' + TB.t('gift_box') + '</span>' : '') + '</div>' +
       '<div><span class="qty"><button type="button" data-q="' + i + '" data-d="-1" aria-label="One less">−</button><span aria-live="polite">' + l.qty + '</span><button type="button" data-q="' + i + '" data-d="1" aria-label="One more">+</button></span>' +
-      '<button type="button" class="remove" data-rm="' + i + '">Remove</button></div></div><div class="price">' + TB.money(p.price * l.qty) + '</div></div>';
+      '<button type="button" class="remove" data-rm="' + i + '">' + TB.t('remove') + '</button></div></div><div class="price">' + TB.money(p.price * l.qty) + '</div></div>';
   }
   TB.lineHtml = lineHtml;
   function renderBag(note) {
     var n = TB.bag.count();
     $$('[data-bag-count]').forEach(function (el) { el.textContent = n; if (n) el.removeAttribute('data-zero'); else el.setAttribute('data-zero', ''); });
     var b = $('[data-bag-body]'), f = $('[data-bag-foot]'); if (!b) return;
-    b.innerHTML = (note ? '<p class="form-msg">' + TB.esc(note) + '</p>' : '') + (bag.length ? bag.map(function (l, i) { return lineHtml(l, i); }).join('') : '<p class="empty">Your bag is empty.<br><a class="link-btn" href="' + TB.urls.collection + '">Shop the collection</a></p>');
-    f.innerHTML = bag.length ? '<div class="sum"><span>Subtotal</span><span>' + TB.money(TB.bag.subtotal()) + '</span></div><p class="fine">Delivery is calculated at checkout.</p>' +
-      '<a class="btn btn-primary" href="' + TB.urls.checkout + '">Checkout</a><a class="btn btn-secondary" href="' + TB.urls.cart + '">View bag</a>' : '';
+    b.innerHTML = (note ? '<p class="form-msg">' + TB.esc(note) + '</p>' : '') + (bag.length ? bag.map(function (l, i) { return lineHtml(l, i); }).join('') : '<p class="empty">' + TB.t('bag_empty') + '<br><a class="link-btn" href="' + TB.urls.collection + '">' + TB.t('shop') + '</a></p>');
+    f.innerHTML = bag.length ? '<div class="sum"><span>' + TB.t('subtotal') + '</span><span>' + TB.money(TB.bag.subtotal()) + '</span></div><p class="fine">' + TB.t('del_at_co') + '</p>' +
+      '<a class="btn btn-primary" href="' + TB.urls.checkout + '">' + TB.t('checkout') + '</a><a class="btn btn-secondary" href="' + TB.urls.cart + '">' + TB.t('view_bag') + '</a>' : '';
   }
   renderBag();
   d.addEventListener('click', function (e) {
@@ -195,6 +221,14 @@
     };
     if (TB.static && ep === 'find-order') return setTimeout(function () { done({ error: 'Preview: Find my order works on the live site.' }); }, 400);
     if (TB.static) return setTimeout(function () { done(data.website ? {} : (ep.indexOf('rsvp') === 0 ? { status: 'confirmed' } : {})); }, 500);
+    var file = form.querySelector('input[type=file]');
+    if (file && file.files.length) {   // with a photo: send as a normal upload
+      var fd = new FormData(form); fd.append('source', data.source);
+      fetch(TB.base + 'api/' + ep, { method: 'POST', body: fd, headers: { 'X-CSRF': TB.csrf }, credentials: 'same-origin' })
+        .then(function (r) { return r.json(); }).then(done).catch(function () { done({ error: 'Upload failed. Please try again.' }); });
+      return;
+    }
     TB.api(ep, data).then(done);
   });
+  applyLang();
 })();

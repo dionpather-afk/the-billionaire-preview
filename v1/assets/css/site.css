@@ -502,3 +502,10 @@ details a{text-decoration:underline;text-decoration-color:var(--gold-soft)}
 details.faq{border-bottom:1px solid var(--line);padding:14px 0} details.faq summary{cursor:pointer;font-weight:500} details.faq p{margin:10px 0 0;color:#cfcac0}
 .footer-base .promise{color:var(--gold);font-size:.8rem;margin-bottom:6px}
 .h3{font-size:1.6rem}
+
+/* v1.3 language switch */
+.lang-switch{display:inline-flex;border:1px solid var(--gold-soft);margin:0 0 18px;border-radius:2px;overflow:hidden}
+.lang-switch button{background:transparent;color:#cfcac0;border:0;padding:8px 14px;font:500 .66rem var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+.lang-switch button[aria-pressed=true]{background:var(--gold);color:#000}
+.lang-switch button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.note-zu{border-left:2px solid var(--gold);padding:8px 14px;color:var(--gold);font-size:.9rem}

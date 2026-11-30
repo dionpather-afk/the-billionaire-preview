@@ -166,15 +166,15 @@
   function renderCart() {
     if (!cartEl) return;
     var lines = TB.bag.lines();
-    if (!lines.length) { cartEl.innerHTML = '<p class="empty">Your bag is empty.</p><p class="center"><a class="btn btn-primary" href="' + TB.urls.collection + '">Shop the collection</a></p>'; return; }
+    if (!lines.length) { cartEl.innerHTML = '<p class="empty">' + TB.t('bag_empty') + '</p><p class="center"><a class="btn btn-primary" href="' + TB.urls.collection + '">' + TB.t('shop') + '</a></p>'; return; }
     cartEl.innerHTML = '<div class="cart-grid"><div>' + lines.map(function (l, i) {
       if (!TB.products[TB.key(l)].giftable) return TB.lineHtml(l, i);
-      return TB.lineHtml(l, i) + '<label class="check gift-toggle"><input type="checkbox" data-gift-line="' + i + '"' + (l.gift ? ' checked' : '') + '> Make it a gift (gift box' + (TB.gift ? ' + ' + TB.money(TB.gift) + ' each' : ', complimentary') + ')</label>';
-    }).join('') + '</div><aside class="summary"><p class="eyebrow gold">Summary</p><div class="sum"><span>Subtotal</span><span>' + TB.money(TB.bag.subtotal()) + '</span></div>' +
-      '<div class="sum muted"><span>Delivery</span><span>At checkout</span></div><a class="btn btn-primary" href="' + TB.urls.checkout + '">Secure checkout</a>' +
-      '<p class="fine">Card and Instant EFT through PayFast, or bank transfer.</p></aside></div>';
+      return TB.lineHtml(l, i) + '<label class="check gift-toggle"><input type="checkbox" data-gift-line="' + i + '"' + (l.gift ? ' checked' : '') + '> ' + TB.t('make_gift') + ' (' + TB.t('gift_box') + (TB.gift ? ' + ' + TB.money(TB.gift) + ' ' + TB.t('each') : ', ' + TB.t('complimentary')) + ')</label>';
+    }).join('') + '</div><aside class="summary"><p class="eyebrow gold">' + TB.t('summary') + '</p><div class="sum"><span>' + TB.t('subtotal') + '</span><span>' + TB.money(TB.bag.subtotal()) + '</span></div>' +
+      '<div class="sum muted"><span>' + TB.t('delivery') + '</span><span>' + TB.t('at_checkout') + '</span></div><a class="btn btn-primary" href="' + TB.urls.checkout + '">' + TB.t('secure') + '</a>' +
+      '<p class="fine">' + TB.t('pay_methods') + '</p></aside></div>';
   }
-  if (cartEl) { renderCart(); d.addEventListener('tb:bag', renderCart);
+  if (cartEl) { renderCart(); d.addEventListener('tb:bag', renderCart); d.addEventListener('tb:lang', renderCart);
     cartEl.addEventListener('change', function (e) { var g = e.target.closest('[data-gift-line]'); if (g) TB.bag.gift(+g.getAttribute('data-gift-line'), g.checked); }); }
 
   /* =================== CHECKOUT: 3 steps on one page =================== */
@@ -185,7 +185,7 @@
     var f = function (n) { return co.querySelector('[name="' + n + '"]'); };
     try { var sp = sessionStorage.getItem('tb_province'); if (sp && f('province').querySelector('option[value="' + sp + '"]')) f('province').value = sp;
       var gmsg = sessionStorage.getItem('tb_gift_msg'); if (gmsg) f('gift_message').value = gmsg; } catch (e) { /* ignore */ }
-    if (!TB.bag.lines().length) { co.innerHTML = '<p class="empty">Your bag is empty.</p><p class="center"><a class="btn btn-primary" href="' + TB.urls.collection + '">Shop the collection</a></p>'; return; }
+    if (!TB.bag.lines().length) { co.innerHTML = '<p class="empty">' + TB.t('bag_empty') + '</p><p class="center"><a class="btn btn-primary" href="' + TB.urls.collection + '">' + TB.t('shop') + '</a></p>'; return; }
     TB.track('begin_checkout', { currency: 'ZAR', value: TB.bag.subtotal() / 100 });
 
     function local() {   // instant estimate in the browser; the server re-checks everything
@@ -197,16 +197,16 @@
     function summary() {
       var q = state.quote && state.quote.fresh ? state.quote : local();
       $('[data-co-lines]').innerHTML = TB.bag.lines().map(function (l) { var p = TB.products[TB.key(l)];
-        return '<div class="sum"><span>' + l.qty + ' × ' + TB.esc(p.name) + (p.variant ? ' (' + TB.esc(p.variant) + ')' : '') + (l.gift ? ' <span class="gold">(gift)</span>' : '') + '</span><span>' + TB.money(p.price * l.qty) + '</span></div>'; }).join('');
+        return '<div class="sum"><span>' + l.qty + ' × ' + TB.esc(p.name) + (p.variant ? ' (' + TB.esc(p.variant) + ')' : '') + (l.gift ? ' <span class="gold">' + TB.t('gift') + '</span>' : '') + '</span><span>' + TB.money(p.price * l.qty) + '</span></div>'; }).join('');
       var total = q.subtotal + q.gift_fee + (q.delivery || 0) - (q.discount || 0);
-      $('[data-co-sums]').innerHTML = (q.gift_fee ? '<div class="sum"><span>Gift boxes</span><span>' + TB.money(q.gift_fee) + '</span></div>' : '') +
-        '<div class="sum"><span>Delivery</span><span>' + (q.delivery === null ? 'Choose province' : q.delivery === 0 ? 'Free' : TB.money(q.delivery)) + '</span></div>' +
-        (q.discount ? '<div class="sum gold"><span>Discount</span><span>−' + TB.money(q.discount) + '</span></div>' : '') +
-        '<div class="sum total"><span>Total</span><span>' + TB.money(total) + '</span></div>';
+      $('[data-co-sums]').innerHTML = (q.gift_fee ? '<div class="sum"><span>' + TB.t('gift_boxes') + '</span><span>' + TB.money(q.gift_fee) + '</span></div>' : '') +
+        '<div class="sum"><span>' + TB.t('delivery') + '</span><span>' + (q.delivery === null ? TB.t('choose_province') : q.delivery === 0 ? TB.t('free') : TB.money(q.delivery)) + '</span></div>' +
+        (q.discount ? '<div class="sum gold"><span>' + TB.t('discount') + '</span><span>−' + TB.money(q.discount) + '</span></div>' : '') +
+        '<div class="sum total"><span>' + TB.t('total') + '</span><span>' + TB.money(total) + '</span></div>';
       var p = prov[f('province').value], warn = $('[data-prov-warn]');
-      if (p && local().alloc > 0 && p.free < local().alloc) { warn.hidden = false; warn.textContent = p.free <= 0 ? p.name + '’s allocation is sold out, so we cannot deliver bottles there.' : 'Only ' + p.free + ' bottles are left in the ' + p.name + ' allocation.'; }
+      if (p && local().alloc > 0 && p.free < local().alloc) { warn.hidden = false; warn.textContent = p.free <= 0 ? TB.t('prov_out', { p: p.name }) : TB.t('prov_few', { n: p.free, p: p.name }); }
       else warn.hidden = true;
-      var dd = $('[data-del-days]'); if (dd) dd.textContent = p ? p.name + ': ' + TB.money(p.fee) + (TB.freeOver && q.subtotal >= TB.freeOver ? ' (free on this order)' : '') + ' · ' + p.days : '';
+      var dd = $('[data-del-days]'); if (dd) dd.textContent = p ? p.name + ': ' + TB.money(p.fee) + (TB.freeOver && q.subtotal >= TB.freeOver ? ' ' + TB.t('free_order') : '') + ' · ' + p.days : '';
     }
     function go(n) {
       state.step = n;
@@ -218,10 +218,10 @@
     function valid1() {
       var err = '', need = ['name', 'mobile', 'email', 'street', 'city', 'province', 'postal'];
       need.forEach(function (n) { f(n).removeAttribute('aria-invalid'); });
-      need.forEach(function (n) { if (!err && !f(n).value.trim()) { err = 'Please fill in: ' + f(n).closest('.field').querySelector('label').textContent; f(n).setAttribute('aria-invalid', 'true'); f(n).focus(); } });
-      if (!err && !/^\S+@\S+\.\S+$/.test(f('email').value)) { err = 'Enter a valid email address.'; f('email').setAttribute('aria-invalid', 'true'); }
-      if (!err && !/^(\+?27|0)\d{9}$/.test(f('mobile').value.replace(/[\s()-]/g, ''))) { err = 'Enter a valid South African mobile number.'; f('mobile').setAttribute('aria-invalid', 'true'); }
-      if (!err && !/^\d{4}$/.test(f('postal').value.trim())) { err = 'Enter a 4-digit postal code.'; f('postal').setAttribute('aria-invalid', 'true'); }
+      need.forEach(function (n) { if (!err && !f(n).value.trim()) { err = TB.t('fill', { field: f(n).closest('.field').querySelector('label').textContent }); f(n).setAttribute('aria-invalid', 'true'); f(n).focus(); } });
+      if (!err && !/^\S+@\S+\.\S+$/.test(f('email').value)) { err = TB.t('bad_email'); f('email').setAttribute('aria-invalid', 'true'); }
+      if (!err && !/^(\+?27|0)\d{9}$/.test(f('mobile').value.replace(/[\s()-]/g, ''))) { err = TB.t('bad_mobile'); f('mobile').setAttribute('aria-invalid', 'true'); }
+      if (!err && !/^\d{4}$/.test(f('postal').value.trim())) { err = TB.t('bad_postal'); f('postal').setAttribute('aria-invalid', 'true'); }
       var p = prov[f('province').value]; if (!err && p && local().alloc > 0 && p.free < local().alloc) err = $('[data-prov-warn]').textContent;
       $('[data-err="1"]').textContent = err; return !err;
     }
@@ -233,10 +233,10 @@
     });
     function applyCode() {
       var code = f('code').value.trim(), msg = $('[data-code-msg]'); if (!code) return;
-      if (TB.static) { msg.textContent = 'Preview: discount codes work on the live site.'; return; }
+      if (TB.static) { msg.textContent = TB.t('code_preview'); return; }
       TB.api('quote', { items: TB.bag.lines(), province: f('province').value, code: code }).then(function (r) {
         if (r.error) { msg.textContent = r.error; msg.className = 'form-msg'; state.quote = null; }
-        else { r.fresh = true; state.quote = r; msg.textContent = 'Code applied.'; msg.className = 'form-msg ok'; }
+        else { r.fresh = true; state.quote = r; msg.textContent = TB.t('code_ok'); msg.className = 'form-msg ok'; }
         summary();
       });
     }
@@ -244,13 +244,13 @@
       e.preventDefault();
       var btn = $('[data-place]', co), err = $('[data-err="3"]'); err.textContent = '';
       if (!valid1()) { go(1); return; }
-      if (!f('agree').checked) { err.textContent = 'Please accept the Terms of Sale to continue.'; return; }
-      var data = TB.formData(co); data.items = TB.bag.lines(); data.method = (co.querySelector('[name=method]:checked') || {}).value;
-      btn.disabled = true; btn.textContent = 'Placing your order…';
+      if (!f('agree').checked) { err.textContent = TB.t('accept'); return; }
+      var data = TB.formData(co); data.items = TB.bag.lines(); data.method = (co.querySelector('[name=method]:checked') || {}).value; data.lang = TB.lang;
+      btn.disabled = true; btn.textContent = TB.t('placing');
       if (TB.static) { setTimeout(function () { var ref = 'TB-' + (100000 + Math.floor(Math.random() * 900000));
         TB.bag.clear(); location.href = TB.base + 'order/?preview=' + ref + '&m=' + data.method; }, 700); return; }
       TB.api('checkout', data).then(function (r) {
-        if (r.error) { err.textContent = r.error; btn.disabled = false; btn.textContent = 'Place order'; return; }
+        if (r.error) { err.textContent = r.error; btn.disabled = false; btn.textContent = TB.t('place'); return; }
         TB.bag.clear(); try { sessionStorage.removeItem('tb_gift_msg'); } catch (x) { /* ignore */ }
         if (r.payfast) {
           var form = d.createElement('form'); form.method = 'post'; form.action = r.payfast.url;
@@ -260,6 +260,7 @@
         location.href = r.redirect;
       });
     });
+    d.addEventListener('tb:lang', summary);
     summary(); go(1);
   })();
 
@@ -267,11 +268,11 @@
   var proof = $('[data-proof]');
   if (proof) proof.addEventListener('submit', function (e) {
     e.preventDefault(); var msg = $('.form-msg', proof), btn = $('button', proof), fd = new FormData(proof);
-    btn.disabled = true; btn.textContent = 'Uploading…';
+    btn.disabled = true; btn.textContent = TB.t('uploading');
     fetch(proof.action, { method: 'POST', body: fd, headers: { 'X-CSRF': TB.csrf }, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
-      if (r.error) { msg.textContent = r.error; btn.disabled = false; btn.textContent = 'Upload proof'; return; }
-      proof.innerHTML = '<p class="ok-msg serif-i" style="font-size:1.4rem">Thank you. We will confirm your payment and let you know.</p>';
-    }).catch(function () { msg.textContent = 'Upload failed. Please try again.'; btn.disabled = false; btn.textContent = 'Upload proof'; });
+      if (r.error) { msg.textContent = r.error; btn.disabled = false; btn.textContent = TB.t('upload'); return; }
+      proof.innerHTML = '<p class="ok-msg serif-i" style="font-size:1.4rem">' + TB.esc(TB.t('upload_ok')) + '</p>';
+    }).catch(function () { msg.textContent = TB.t('upload_fail'); btn.disabled = false; btn.textContent = TB.t('upload'); });
   });
   $$('[data-demo-pay]').forEach(function (b) { b.addEventListener('click', function () {
     b.disabled = true;
